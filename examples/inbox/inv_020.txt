@@ -1,0 +1,11 @@
+From: accounts@meridian.example
+Subject: Invoice INV-20364
+
+Hi team,
+Please find our invoice for catering for staff event dated 11/09/2026.
+Net 281.50 GBP + VAT 94.55 GBP.
+Total to pay: 376.05 GBP
+Purchase order: PO-8161
+
+Many thanks,
+Accounts, Meridian Print Co

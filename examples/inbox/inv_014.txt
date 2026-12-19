@@ -1,0 +1,11 @@
+From: accounts@lowmoor.example
+Subject: Invoice INV-16131
+
+Hi team,
+Please find our invoice for catering for staff event dated 6 Dec 2026.
+Net 3,918.95 EUR + VAT 783.79 EUR.
+Total to pay: 4,702.74 EUR
+PO number: PO-4747
+
+Many thanks,
+Accounts, Lowmoor Packaging Ltd

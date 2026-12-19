@@ -1,0 +1,5 @@
+PAYMENT REMINDER from Marlow & Finch Ltd
+Invoice INV-78756 dated 9 Oct 2026 is now due.
+Amount outstanding: USD 4491.42
+Purchase order: PO-8426
+Please arrange payment this week.

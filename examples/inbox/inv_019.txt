@@ -1,0 +1,11 @@
+From: accounts@tidewell.example
+Subject: Invoice INV-90318 (PO-6725)
+
+Hi team,
+Please find our invoice for print run: 500 brochures dated 04/12/2026.
+Net GBP 2,542.00 + VAT GBP 508.40.
+Total to pay: GBP 3,050.40
+PO number: PO-6725
+
+Many thanks,
+Accounts, Tidewell Stationery Ltd

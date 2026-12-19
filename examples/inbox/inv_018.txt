@@ -1,0 +1,13 @@
+Oakfield Catering Ltd
+Registered office: 14 Mill Lane, Fakeshire
+
+INVOICE INV-38896
+Date: 2026-10-12
+Bill to: Northgate Trading Ltd
+Purchase order: PO-8484
+
+Packaging materials                   1,976.25 GBP
+VAT 20%                                 395.25 GBP
+Total due                             2,371.50 GBP
+
+Payment terms: 30 days. Bank: sort code 00-00-00, account 00000000.

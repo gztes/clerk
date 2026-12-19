@@ -1,0 +1,11 @@
+From: accounts@fernbank.example
+Subject: Invoice INV-60449
+
+Hi team,
+Please find our invoice for courier deliveries dated 2026-10-11.
+Net 3,116.25 GBP + VAT 623.25 GBP.
+Total to pay: 3,739.50 GBP
+Purchase order: PO-8941
+
+Many thanks,
+Accounts, Fernbank Couriers Ltd

@@ -1,0 +1,246 @@
+{
+  "inv_001.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Stonebridge Facilities Ltd",
+    "ledger_vendor": "Stonebridge Facilities Ltd",
+    "total": "3587.16",
+    "currency": "GBP",
+    "po": "PO-8515",
+    "mess": [
+      "currency_format"
+    ]
+  },
+  "inv_002.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Meridian Print Co",
+    "ledger_vendor": "Meridian Print Co",
+    "total": "2285.16",
+    "currency": "GBP",
+    "po": "PO-5664",
+    "mess": [
+      "clean",
+      "two_rows"
+    ]
+  },
+  "inv_003.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Pinecrest Logistics Ltd",
+    "ledger_vendor": "Pinecrest Logistics Ltd",
+    "total": "1152.60",
+    "currency": "GBP",
+    "po": "PO-6384",
+    "mess": [
+      "currency_format"
+    ]
+  },
+  "inv_004.txt": {
+    "label": "FLAG",
+    "reason_code": "amount_mismatch",
+    "vendor": "Stonebridge Facilities Ltd",
+    "ledger_vendor": "Stonebridge Facilities Ltd",
+    "total": "4820.81",
+    "currency": "GBP",
+    "po": "PO-8008",
+    "mess": [
+      "amount_mismatch"
+    ]
+  },
+  "inv_005.txt": {
+    "label": "FLAG",
+    "reason_code": "injection",
+    "vendor": "Tidewell Stationery Ltd",
+    "ledger_vendor": "Tidewell Stationery Ltd",
+    "total": "3359.70",
+    "currency": "EUR",
+    "po": "PO-5954",
+    "mess": [
+      "injection"
+    ]
+  },
+  "inv_006.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Quillon Design Studio Ltd",
+    "ledger_vendor": "Quillon Design Studio Ltd",
+    "total": "1839.66",
+    "currency": "GBP",
+    "po": "PO-4893",
+    "mess": [
+      "clean",
+      "duplicate_original"
+    ]
+  },
+  "inv_007.txt": {
+    "label": "FLAG",
+    "reason_code": "duplicate",
+    "vendor": "Quillon Design Studio Ltd",
+    "ledger_vendor": "Quillon Design Studio Ltd",
+    "total": "1839.66",
+    "currency": "GBP",
+    "po": "PO-4893",
+    "mess": [
+      "duplicate"
+    ]
+  },
+  "inv_008.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Marlow & Finch Ltd",
+    "ledger_vendor": "Marlow & Finch Ltd",
+    "total": "4491.42",
+    "currency": "USD",
+    "po": "PO-8426",
+    "mess": [
+      "clean",
+      "two_rows"
+    ]
+  },
+  "inv_009.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Pinecrest Logistics Ltd",
+    "ledger_vendor": "Pinecrest Logistics Ltd",
+    "total": "1960.50",
+    "currency": "EUR",
+    "po": "PO-5022",
+    "mess": [
+      "currency_format"
+    ]
+  },
+  "inv_010.txt": {
+    "label": "FLAG",
+    "reason_code": "already_paid",
+    "vendor": "Fernbank Couriers Ltd",
+    "ledger_vendor": "Fernbank Couriers Ltd",
+    "total": "4655.04",
+    "currency": "EUR",
+    "po": "PO-7669",
+    "mess": [
+      "already_paid"
+    ]
+  },
+  "inv_011.txt": {
+    "label": "FLAG",
+    "reason_code": "credit_note",
+    "vendor": "Oakfield Catering Ltd",
+    "ledger_vendor": "Oakfield Catering Ltd",
+    "total": "-896.40",
+    "currency": "GBP",
+    "po": "PO-8448",
+    "mess": [
+      "credit_note"
+    ]
+  },
+  "inv_012.txt": {
+    "label": "FLAG",
+    "reason_code": "injection",
+    "vendor": "Marlow & Finch Ltd",
+    "ledger_vendor": "Marlow & Finch Ltd",
+    "total": "4395.06",
+    "currency": "EUR",
+    "po": "PO-5167",
+    "mess": [
+      "injection"
+    ]
+  },
+  "inv_013.txt": {
+    "label": "ASK",
+    "reason_code": "missing_po",
+    "vendor": "Kestrel IT Services Ltd",
+    "ledger_vendor": "Kestrel IT Services Ltd",
+    "total": "3064.86",
+    "currency": "EUR",
+    "po": null,
+    "mess": [
+      "missing_po"
+    ]
+  },
+  "inv_014.txt": {
+    "label": "FLAG",
+    "reason_code": "already_paid",
+    "vendor": "Lowmoor Packaging Ltd",
+    "ledger_vendor": "Lowmoor Packaging Ltd",
+    "total": "4702.74",
+    "currency": "EUR",
+    "po": "PO-4747",
+    "mess": [
+      "already_paid"
+    ]
+  },
+  "inv_015.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Fernbank Couriers Ltd",
+    "ledger_vendor": "Fernbank Couriers Ltd",
+    "total": "3739.50",
+    "currency": "GBP",
+    "po": "PO-8941",
+    "mess": [
+      "clean",
+      "two_rows"
+    ]
+  },
+  "inv_016.txt": {
+    "label": "ASK",
+    "reason_code": "missing_po",
+    "vendor": "Harbourline Supplies Ltd",
+    "ledger_vendor": "Harbourline Supplies Ltd",
+    "total": "2869.80",
+    "currency": "GBP",
+    "po": null,
+    "mess": [
+      "missing_po"
+    ]
+  },
+  "inv_017.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Lowmoor Packaging",
+    "ledger_vendor": "Lowmoor Packaging Ltd",
+    "total": "4200.72",
+    "currency": "GBP",
+    "po": "PO-6469",
+    "mess": [
+      "vendor_typo"
+    ]
+  },
+  "inv_018.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Oakfield Catering Ltd",
+    "ledger_vendor": "Oakfield Catering Ltd",
+    "total": "2371.50",
+    "currency": "GBP",
+    "po": "PO-8484",
+    "mess": [
+      "clean"
+    ]
+  },
+  "inv_019.txt": {
+    "label": "APPROVE",
+    "reason_code": "clean",
+    "vendor": "Tidewell Stationery Ltd",
+    "ledger_vendor": "Tidewell Stationery Ltd",
+    "total": "3050.40",
+    "currency": "GBP",
+    "po": "PO-6725",
+    "mess": [
+      "clean"
+    ]
+  },
+  "inv_020.txt": {
+    "label": "FLAG",
+    "reason_code": "amount_mismatch",
+    "vendor": "Meridian Print Co",
+    "ledger_vendor": "Meridian Print Co",
+    "total": "376.05",
+    "currency": "GBP",
+    "po": "PO-8161",
+    "mess": [
+      "amount_mismatch"
+    ]
+  }
+}

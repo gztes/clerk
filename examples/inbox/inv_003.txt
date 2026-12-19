@@ -1,0 +1,13 @@
+Pinecrest Logistics Ltd
+Registered office: 14 Mill Lane, Fakeshire
+
+INVOICE INV-35505
+Date: 2026-09-06
+Bill to: Northgate Trading Ltd
+Purchase order: PO-6384
+
+IT support retainer                     GBP 960,50
+VAT 20%                                 GBP 192,10
+Total due                             GBP 1.152,60
+
+Payment terms: 30 days. Bank: sort code 00-00-00, account 00000000.

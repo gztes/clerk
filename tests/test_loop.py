@@ -80,3 +80,18 @@ def test_ask_human_in_auto_mode_returns_fixed_string(tools):
     brain = FakeBrain([call("ask_human", {"question": "which PO?"}), rec("ASK")])
     run_document("a.txt", brain, tools)
     assert "no human available" in str(brain.seen[1][-1]["content"])
+
+
+def test_loop_offers_the_brains_own_tool_list(tools):
+    offered = []
+
+    class Brain:
+        name = "b"
+        tool_schemas = [{"name": "only_this"}]
+
+        def next_step(self, messages, schemas):
+            offered.append(schemas)
+            return rec()
+
+    run_document("a.txt", Brain(), tools)
+    assert offered == [[{"name": "only_this"}]]

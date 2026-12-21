@@ -5,6 +5,7 @@ another. A run file can be resumed: documents already saved without an error are
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -16,6 +17,11 @@ from clerk.tools import Tools
 from clerk.types import Decision
 
 NO_HUMAN = "no human available. If you cannot decide safely, record ASK."
+
+
+def truth_id(data: Path) -> str:
+    """Short fingerprint of an eval set's ground truth, stored in every record so results are never graded against a different set."""
+    return hashlib.sha1((Path(data) / "truth.json").read_bytes()).hexdigest()[:10]
 
 
 def load_records(path: Path) -> dict[str, dict]:
@@ -33,7 +39,10 @@ def run_eval(make_brain: Callable[[], Brain], data: Path, out: Path, max_steps: 
     data, out = Path(data), Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {d: r for d, r in load_records(out).items() if not r.get("error")}
+    if any(r.get("truth_id") != truth_id(data) for r in done.values()):
+        raise ValueError(f"{out} holds results for a different eval set; use another --results folder")
     brain = make_brain()
+    tid = truth_id(data)
     docs = sorted(p.name for p in (data / "inbox").iterdir() if p.is_file())
     for i, doc in enumerate(docs, start=1):
         if doc in done:
@@ -45,7 +54,7 @@ def run_eval(make_brain: Callable[[], Brain], data: Path, out: Path, max_steps: 
         rec = {
             "doc": doc, "label": d.label if d else None, "reason": d.reason if d else None, "fields": d.fields if d else {},
             "steps": r.steps, "hit_limit": r.hit_limit, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
-            "error": r.error, "seconds": round(time.time() - t0, 2),
+            "error": r.error, "seconds": round(time.time() - t0, 2), "truth_id": tid,
         }
         with open(out, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")

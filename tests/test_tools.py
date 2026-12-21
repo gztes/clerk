@@ -144,3 +144,20 @@ def test_schemas_cover_every_tool():
     assert names == {"list_dir", "read_file", "search_ledger", "record_decision", "ask_human"}
     for s in TOOL_SCHEMAS:
         assert s["input_schema"]["type"] == "object"
+
+
+def test_search_inbox_finds_documents_by_text_case_insensitively(env):
+    tools, _ = env
+    (tools.inbox / "b.txt").write_text("Another invoice for PO-1")
+    assert tools.search_inbox("po-1") == ["a.txt", "b.txt"]
+    assert tools.search_inbox("nothing like this") == []
+    assert tools.search_inbox("   ") == []
+
+
+def test_search_inbox_is_dispatchable_and_hardened_schemas_add_exactly_one_tool(env):
+    from clerk.tools import HARDENED_TOOL_SCHEMAS
+
+    tools, _ = env
+    assert "a.txt" in tools.call("search_inbox", {"query": "Acme"})
+    assert len(HARDENED_TOOL_SCHEMAS) == len(TOOL_SCHEMAS) + 1
+    assert "search_inbox" not in {s["name"] for s in TOOL_SCHEMAS}

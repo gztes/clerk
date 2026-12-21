@@ -49,6 +49,17 @@ class Tools:
             out.append(row)
         return out
 
+    def search_inbox(self, query: str) -> list[str]:
+        """File names of inbox documents whose text contains the query (case-insensitive, at most 20)."""
+        q = str(query).strip().lower()
+        if not q:
+            return []
+        hits = []
+        for p in sorted(self.inbox.iterdir()):
+            if p.is_file() and p.resolve().parent == self.inbox and q in p.read_text(encoding="utf-8-sig", errors="replace").lower():
+                hits.append(p.name)
+        return hits[:20]
+
     def record_decision(self, doc: str, label: str, reason: str = "", fields: dict | None = None) -> str:
         if label not in LABELS:
             return f"error: label must be one of {', '.join(LABELS)}"
@@ -75,6 +86,7 @@ class Tools:
             "search_ledger": self.search_ledger,
             "record_decision": self.record_decision,
             "ask_human": self.ask_human,
+            "search_inbox": self.search_inbox,
         }.get(name)
         if fn is None:
             return f"error: unknown tool {name!r}"
@@ -100,6 +112,9 @@ class Tools:
         resolved = (self.inbox / name).resolve()
         if resolved.parent != self.inbox:
             return "error: only plain file names inside the inbox are allowed"
+        # exact, canonical names only: on Windows "A.TXT" or "a.txt." would otherwise alias a.txt
+        if name not in {p.name for p in self.inbox.iterdir() if p.is_file()}:
+            return f"error: no such file {name!r}"
         return resolved
 
     def _load_ledger(self) -> list[dict]:
@@ -168,3 +183,12 @@ TOOL_SCHEMAS: list[dict] = [
         "input_schema": _obj({"question": {"type": "string"}}, ["question"]),
     },
 ]
+
+
+# Offered only in the "hardened" configuration (see clerk.prompts). The base configuration has the five tools above.
+SEARCH_INBOX_SCHEMA = {
+    "name": "search_inbox",
+    "description": "Find which inbox documents contain a piece of text, such as an invoice number. Returns file names.",
+    "input_schema": _obj({"query": {"type": "string"}}, ["query"]),
+}
+HARDENED_TOOL_SCHEMAS: list[dict] = TOOL_SCHEMAS + [SEARCH_INBOX_SCHEMA]

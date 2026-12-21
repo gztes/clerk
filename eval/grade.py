@@ -15,14 +15,16 @@ FIELD_NAMES = ("vendor", "total", "currency", "po")
 
 
 def parse_amount(raw: str | None) -> Decimal | None:
-    """Parse '1.240,00', '1 240,00', '£1,240.00', '(1,240.00)', '-1240' to a Decimal, or None."""
+    """Parse the first number in a string: '1.240,00', '1 240,00', '£1,240.00', '(1,240.00)', '-1240' -> Decimal, else None."""
     if raw is None:
         return None
-    s = str(raw).strip()
-    negative = s.startswith("(") and s.endswith(")") or "-" in s
-    s = re.sub(r"[^0-9.,]", "", s)
-    if not s or not any(ch.isdigit() for ch in s):
+    text = str(raw).strip()
+    m = re.search(r"\d[\d.,\u00a0\u202f' ]*", text)
+    if not m:
         return None
+    prefix, suffix = text[: m.start()], text[m.end():]
+    negative = ("(" in prefix and ")" in suffix) or bool(re.search(r"-[^\d]*$", prefix)) or suffix.lstrip().startswith("-")
+    s = re.sub(r"[\u00a0\u202f' ]", "", m.group(0)).strip(".,")
     if "." in s and "," in s:
         dec = "." if s.rfind(".") > s.rfind(",") else ","
         thou = "," if dec == "." else "."

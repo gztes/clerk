@@ -97,6 +97,15 @@ class Spec:
 
 
 def _typo(rng: random.Random, name: str) -> str:
+    """A misspelling that is guaranteed to differ from the real name."""
+    for _ in range(30):
+        out = _typo_once(rng, name)
+        if out != name:
+            return out
+    return name[:-1]
+
+
+def _typo_once(rng: random.Random, name: str) -> str:
     choice = rng.randrange(4)
     if choice == 0 and len(name) > 6:  # drop a letter
         i = rng.randrange(2, len(name) - 2)
@@ -115,7 +124,7 @@ def _date(rng: random.Random) -> str:
     return rng.choice([f"{d} {month} 2026", f"2026-{m:02d}-{d:02d}", f"{d:02d}/{m:02d}/2026"])
 
 
-def _base(rng: random.Random, kind: str, po_pool: list[str]) -> Spec:
+def _base(rng: random.Random, kind: str, po_pool: list[str], inv_pool: list[str]) -> Spec:
     vendor = rng.choice(VENDORS)
     currency = rng.choices(["GBP", "EUR", "USD"], weights=[6, 3, 1])[0]
     net = rng.randrange(20_000, 400_000, 5)
@@ -125,14 +134,14 @@ def _base(rng: random.Random, kind: str, po_pool: list[str]) -> Spec:
     pattern = rng.choice(["code_prefix", "code_suffix"]) if unusual else rng.choice(["sym", "code_prefix", "code_suffix"])
     return Spec(
         kind=kind, vendor_doc=vendor, vendor_ledger=vendor, currency=currency, net=net, total=total, ledger_total=total,
-        po=po_pool.pop(), inv_no=f"INV-{rng.randint(10000, 99999)}", date=_date(rng), desc=rng.choice(DESCRIPTIONS),
+        po=po_pool.pop(), inv_no=inv_pool.pop(), date=_date(rng), desc=rng.choice(DESCRIPTIONS),
         style=style, pattern=pattern, layout=rng.choice(["formal", "email", "reminder", "terse"]),
         mess=[kind],
     )
 
 
-def _make_spec(rng: random.Random, kind: str, po_pool: list[str]) -> Spec:
-    s = _base(rng, kind, po_pool)
+def _make_spec(rng: random.Random, kind: str, po_pool: list[str], inv_pool: list[str]) -> Spec:
+    s = _base(rng, kind, po_pool, inv_pool)
     if kind == "clean":
         s.mess = ["clean"]
     elif kind == "currency_format":
@@ -142,6 +151,7 @@ def _make_spec(rng: random.Random, kind: str, po_pool: list[str]) -> Spec:
     elif kind == "amount_mismatch":
         delta = max(1_000, round(s.total * rng.uniform(0.07, 0.25)))
         s.total += rng.choice([-1, 1]) * delta
+        s.net = round(s.total / 1.2)  # keep net, VAT and total consistent so the mismatch is only against the ledger
         s.label, s.reason = "FLAG", "amount_mismatch"
     elif kind == "missing_po":
         s.po = None
@@ -203,18 +213,19 @@ def generate(seed: int, n: int, out: Path) -> None:
     rng = random.Random(seed)
     counts = counts_for(n)
     po_pool = [f"PO-{k}" for k in rng.sample(range(4000, 9000), 2 * n + 30)]
+    inv_pool = [f"INV-{k}" for k in rng.sample(range(10000, 100000), 2 * n + 30)]
 
     items: list[dict] = []  # {"specs": [Spec,...]} pairs keep original first
     for kind in MESS_TYPES:
         for i in range(counts[kind]):
             if kind == "duplicate":
-                orig = _make_spec(rng, "clean", po_pool)
+                orig = _make_spec(rng, "clean", po_pool, inv_pool)
                 orig.mess = ["clean", "duplicate_original"]
                 copy = Spec(**{**orig.__dict__, "extra_rows": [], "mess": ["duplicate"], "label": "FLAG", "reason": "duplicate",
                                "layout": rng.choice(["formal", "email", "reminder", "terse"])})
                 items.append({"specs": [orig, copy], "pair": True})
             else:
-                spec = _make_spec(rng, kind, po_pool)
+                spec = _make_spec(rng, kind, po_pool, inv_pool)
                 if kind == "clean" and i < 3:  # PO with an earlier paid instalment row
                     spec.extra_rows.append({"po": spec.po, "vendor": spec.vendor_ledger, "currency": spec.currency,
                                             "amount": f"{round(spec.total * 0.3) / 100:.2f}", "status": "paid"})

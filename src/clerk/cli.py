@@ -14,27 +14,40 @@ NO_HUMAN = "no human available. If you cannot decide safely, record ASK."
 DEFAULT_MODEL = {"native": "claude-haiku-5-5", "local": "qwen3:8b", "text": "qwen3:8b"}
 
 
-def make_brain(kind: str, model: str | None) -> Brain:
+def make_brain(kind: str, model: str | None, prompt: str = "base") -> Brain:
+    brain = _make_brain(kind, model, prompt)
+    if prompt == "hardened":
+        from clerk.tools import HARDENED_TOOL_SCHEMAS
+
+        brain.tool_schemas = HARDENED_TOOL_SCHEMAS
+    return brain
+
+
+def _make_brain(kind: str, model: str | None, prompt: str) -> Brain:
+    from clerk.prompts import PROMPTS
+
     model = model or DEFAULT_MODEL[kind]
+    system = PROMPTS[prompt]
     if kind == "native":
         if not os.environ.get("ANTHROPIC_API_KEY"):
             sys.exit("error: set ANTHROPIC_API_KEY to use the native (Claude) brain")
         from clerk.brains.native import NativeBrain
 
-        return NativeBrain(model=model)
+        return NativeBrain(model=model, system=system)
     if kind == "local":
         from clerk.brains.local import LocalBrain
 
-        return LocalBrain(model=model)
+        return LocalBrain(model=model, system=system)
     from clerk.brains.local import ollama_complete
     from clerk.brains.text import TextBrain
 
-    return TextBrain(ollama_complete(model=model), name=f"{model}+text")
+    return TextBrain(ollama_complete(model=model), name=f"{model}+text", system=system)
 
 
-def tag_for(kind: str, model: str | None) -> str:
+def tag_for(kind: str, model: str | None, prompt: str = "base", seed: int | None = None) -> str:
     model = model or DEFAULT_MODEL[kind]
-    return (model + ("-text" if kind == "text" else "")).replace(":", "_").replace("/", "_")
+    tag = model + ("-text" if kind == "text" else "") + ("" if prompt == "base" else f"-{prompt}")
+    return tag.replace(":", "_").replace("/", "_")
 
 
 def format_line(doc: str, r) -> str:
@@ -50,7 +63,7 @@ def format_line(doc: str, r) -> str:
 def cmd_run(a) -> None:
     inbox = Path(a.inbox)
     ask = (lambda q: NO_HUMAN) if a.auto else (lambda q: input(f"\n[agent asks] {q}\n> "))
-    brain = make_brain(a.brain, a.model)
+    brain = make_brain(a.brain, a.model, a.prompt)
     for doc in sorted(p.name for p in inbox.iterdir() if p.is_file()):
         tools = Tools(inbox, Path(a.ledger), ask=ask)
         print(format_line(doc, run_document(doc, brain, tools, max_steps=a.max_steps)))
@@ -76,11 +89,11 @@ def cmd_eval(a) -> None:
     from eval.run import run_eval
 
     data = _data_dir(a)
-    tag = a.tag or tag_for(a.brain, a.model)
+    tag = a.tag or tag_for(a.brain, a.model, a.prompt)
     results = Path(a.results)
     for k in range(1, a.runs + 1):
         print(f"== {tag} run {k}/{a.runs} ==")
-        run_eval(lambda: make_brain(a.brain, a.model), data, results / f"{tag}-run{k}.jsonl", max_steps=a.max_steps)
+        run_eval(lambda: make_brain(a.brain, a.model, a.prompt), data, results / f"{tag}-run{k}.jsonl", max_steps=a.max_steps)
     cmd_report(a)
 
 
@@ -91,7 +104,11 @@ def cmd_report(a) -> None:
     summaries = collect(Path(a.results), data / "truth.json")
     if not summaries:
         sys.exit("no result files found")
-    text = render(summaries)
+    import json
+
+    from eval.report import render_baselines
+
+    text = render(summaries) + render_baselines(json.loads((data / "truth.json").read_text(encoding="utf-8")))
     print(text)
     Path(a.results).mkdir(exist_ok=True)
     (Path(a.results) / "SUMMARY.md").write_text(text, encoding="utf-8")
@@ -105,6 +122,7 @@ def main(argv: list[str] | None = None) -> None:
         sp.add_argument("--brain", choices=["native", "local", "text"], default="native")
         sp.add_argument("--model", default=None)
         sp.add_argument("--max-steps", type=int, default=12)
+        sp.add_argument("--prompt", choices=["base", "hardened"], default="base")
 
     def data_args(sp):
         sp.add_argument("--seed", type=int, default=1)

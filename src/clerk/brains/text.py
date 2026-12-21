@@ -20,20 +20,28 @@ Tools:
 {tool_lines}
 After each action you will get a line starting with RESULT:. When the decision is recorded, reply DONE."""
 
-_ACTION = re.compile(r"ACTION:\s*([A-Za-z_]+)\s*(\{.*\})?", re.DOTALL)
+_ACTION_LINE = re.compile(r"^[ \t]*ACTION:[ \t]*([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
 RETRY_NOTE = "Your last reply was not a valid action. Reply with exactly one line: ACTION: <tool_name> <json arguments>"
 
 
 def parse_action(text: str) -> tuple[str, dict] | None:
-    """Return (tool, args) from a reply, or None if no valid action is present."""
-    m = _ACTION.search(text or "")
+    """Return (tool, args) from the first ACTION line of a reply, or None if it is not a valid action.
+
+    Arguments must be a JSON object starting on the same line as the tool name (or absent, meaning {}).
+    Anything else, such as `read_file(name=a)` or `read_file name=a.txt`, is a parse error rather than silently empty args.
+    """
+    text = text or ""
+    m = _ACTION_LINE.search(text)
     if not m:
         return None
-    raw = m.group(2) or "{}"
-    # take the longest balanced-looking JSON prefix: trim trailing junk after the last }
-    raw = raw[: raw.rfind("}") + 1]
+    rest = text[m.end():]
+    first_line = rest.split("\n", 1)[0].strip()
+    if not first_line:
+        return m.group(1), {}
+    if not first_line.startswith("{"):
+        return None
     try:
-        args = json.loads(raw)
+        args, _ = json.JSONDecoder().raw_decode(rest[rest.index("{"):])
     except json.JSONDecodeError:
         return None
     return (m.group(1), args) if isinstance(args, dict) else None

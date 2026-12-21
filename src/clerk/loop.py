@@ -9,11 +9,12 @@ from clerk.types import RunResult
 
 
 def run_document(doc: str, brain: Brain, tools: Tools, max_steps: int = 12) -> RunResult:
+    schemas = getattr(brain, "tool_schemas", TOOL_SCHEMAS)
     messages: list[dict] = [{"role": "user", "content": f"Process {doc}"}]
     steps = tin = tout = 0
     while steps < max_steps:
         try:
-            step = brain.next_step(messages, TOOL_SCHEMAS)
+            step = brain.next_step(messages, schemas)
         except Exception as exc:  # network, rate limit, bad response: report, do not crash an eval
             return RunResult(doc, tools.decisions.get(doc), steps, False, tin, tout, error=f"{type(exc).__name__}: {exc}")
         steps += 1
@@ -26,7 +27,7 @@ def run_document(doc: str, brain: Brain, tools: Tools, max_steps: int = 12) -> R
             messages.append({"role": "assistant", "content": [{"type": "tool_use", "id": call_id, "name": step.tool_name or "", "input": safe_input}]})
             messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": call_id, "content": result}]})
         else:
-            messages.append({"role": "assistant", "content": step.text or "(no reply)"})
+            messages.append({"role": "assistant", "content": (step.text or "").strip() or "(no reply)"})
             messages.append({"role": "user", "content": NUDGE})
         if doc in tools.decisions:
             return RunResult(doc, tools.decisions[doc], steps, False, tin, tout)

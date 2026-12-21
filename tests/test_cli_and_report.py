@@ -115,7 +115,7 @@ def test_format_line_shapes(data):
 
 def test_cli_run_prints_one_line_per_document(data, monkeypatch, capsys, tmp_path):
     truth = json.loads((data / "truth.json").read_text(encoding="utf-8"))
-    monkeypatch.setattr(cli, "make_brain", lambda kind, model: OracleBrain(truth))
+    monkeypatch.setattr(cli, "make_brain", lambda kind, model, prompt="base": OracleBrain(truth))
     cli.main(["run", str(data / "inbox"), "--ledger", str(data / "po.csv"), "--auto"])
     lines = capsys.readouterr().out.strip().splitlines()
     assert len(lines) == len(truth) and all("->" in l for l in lines)
@@ -132,3 +132,28 @@ def test_tag_for():
     assert cli.tag_for("local", "qwen3:8b") == "qwen3_8b"
     assert cli.tag_for("text", "qwen3:8b") == "qwen3_8b-text"
     assert cli.tag_for("native", None) == "claude-haiku-5-5"
+
+
+def test_baselines_bracket_the_trade_off(data):
+    from eval.report import baselines, render_baselines
+
+    truth = json.loads((data / "truth.json").read_text(encoding="utf-8"))
+    b = baselines(truth)
+    assert b["APPROVE"].wrong_approval_rate == 1.0 and b["ASK"].wrong_approvals == 0
+    assert b["ASK"].accuracy < 0.5 and "always ask a human" in render_baselines(truth)
+
+
+def test_hardened_prompt_extends_base_and_reaches_the_brain():
+    from clerk.prompts import PROMPTS, SYSTEM_PROMPT
+
+    assert PROMPTS["hardened"].startswith(SYSTEM_PROMPT) and len(PROMPTS["hardened"]) > len(SYSTEM_PROMPT)
+    assert cli.make_brain("local", "qwen3:8b", "hardened").system == PROMPTS["hardened"]
+    assert cli.make_brain("local", "qwen3:8b").system == PROMPTS["base"]
+    assert cli.tag_for("local", "qwen3:8b", "hardened") == "qwen3_8b-hardened"
+
+
+def test_hardened_brain_gets_the_extra_tool_and_base_does_not():
+    from clerk.tools import HARDENED_TOOL_SCHEMAS
+
+    assert cli.make_brain("local", "qwen3:8b", "hardened").tool_schemas == HARDENED_TOOL_SCHEMAS
+    assert not hasattr(cli.make_brain("local", "qwen3:8b", "base"), "tool_schemas")

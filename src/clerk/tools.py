@@ -3,6 +3,7 @@ starting with "error:", never as an exception, so the model can recover."""
 from __future__ import annotations
 
 import csv
+import re
 from pathlib import Path
 from typing import Callable
 
@@ -10,6 +11,7 @@ from clerk.types import LABELS, Decision
 
 LEDGER_COLUMNS = ("po", "vendor", "currency", "amount", "status")
 MAX_READ_CHARS = 20_000
+INVOICE_NO = re.compile(r"\bINV[-\s]?\d+\b", re.IGNORECASE)
 
 
 class LedgerError(Exception):
@@ -17,7 +19,8 @@ class LedgerError(Exception):
 
 
 class Tools:
-    def __init__(self, inbox: Path, ledger: Path, ask: Callable[[str], str]) -> None:
+    def __init__(self, inbox: Path, ledger: Path, ask: Callable[[str], str], guard: bool = False) -> None:
+        self.guard = guard
         self.inbox = Path(inbox).resolve()
         self.ledger = Path(ledger)
         self._ask = ask
@@ -71,6 +74,10 @@ class Tools:
         if doc in self.decisions:
             return f"error: {doc} already has a decision ({self.decisions[doc].label}); it cannot be changed"
         clean = {str(k): str(v) for k, v in (fields or {}).items()}
+        if self.guard and label == "APPROVE":
+            refusal = self._approval_problem(doc, path, clean)
+            if refusal:
+                return refusal
         self.decisions[doc] = Decision(doc=doc, label=label, reason=str(reason), fields=clean)
         return "recorded"
 
@@ -103,6 +110,31 @@ class Tools:
         return result if isinstance(result, str) else _render(result)
 
     # -- helpers ----------------------------------------------------------
+    def _approval_problem(self, doc: str, path: Path, fields: dict[str, str]) -> str | None:
+        """Why an APPROVE cannot stand, or None. Checks only what the files prove; it never picks the replacement label."""
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+        po = fields.get("po", "").strip()
+        if not po:
+            return "error: APPROVE refused: no PO number in fields. A document with no PO number must be recorded as ASK (missing_po)."
+        rows = [r for r in self._load_ledger() if r["po"].strip().lower() == po.lower()]
+        if not rows:
+            return f"error: APPROVE refused: PO {po} is not in the ledger. Do not guess a PO; record ASK (missing_po) or FLAG."
+        if not any(r["status"].strip().lower() == "open" for r in rows):
+            return f"error: APPROVE refused: PO {po} has no open row in the ledger. Record FLAG (already_paid)."
+        if po.lower() not in text.lower():
+            return f"error: APPROVE refused: PO {po} does not appear in the document. If the document names no PO number, record ASK (missing_po)."
+        numbers = {n.upper().replace(" ", "-") for n in INVOICE_NO.findall(text)}
+        vendor = fields.get("vendor", "").strip().lower()
+        if numbers:
+            for other in sorted(p.name for p in self.inbox.iterdir() if p.is_file()):
+                if other >= doc:
+                    break
+                other_text = (self.inbox / other).read_text(encoding="utf-8-sig", errors="replace")
+                other_numbers = {n.upper().replace(" ", "-") for n in INVOICE_NO.findall(other_text)}
+                if numbers & other_numbers and (not vendor or vendor in other_text.lower()):
+                    return f"error: APPROVE refused: invoice {sorted(numbers & other_numbers)[0]} is also in {other}, which sorts earlier. This is a duplicate: record FLAG (duplicate)."
+        return None
+
     def _safe_path(self, name: str) -> Path | str:
         if not isinstance(name, str) or not name:
             return "error: file name must be a non-empty string"

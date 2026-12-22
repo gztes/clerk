@@ -65,7 +65,7 @@ def cmd_run(a) -> None:
     ask = (lambda q: NO_HUMAN) if a.auto else (lambda q: input(f"\n[agent asks] {q}\n> "))
     brain = make_brain(a.brain, a.model, a.prompt)
     for doc in sorted(p.name for p in inbox.iterdir() if p.is_file()):
-        tools = Tools(inbox, Path(a.ledger), ask=ask)
+        tools = Tools(inbox, Path(a.ledger), ask=ask, guard=a.prompt == "guarded")
         print(format_line(doc, run_document(doc, brain, tools, max_steps=a.max_steps)))
 
 
@@ -93,7 +93,7 @@ def cmd_eval(a) -> None:
     results = Path(a.results)
     for k in range(1, a.runs + 1):
         print(f"== {tag} run {k}/{a.runs} ==")
-        run_eval(lambda: make_brain(a.brain, a.model, a.prompt), data, results / f"{tag}-run{k}.jsonl", max_steps=a.max_steps)
+        run_eval(lambda: make_brain(a.brain, a.model, a.prompt), data, results / f"{tag}-run{k}.jsonl", max_steps=a.max_steps, guard=a.prompt == "guarded")
     cmd_report(a)
 
 
@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> None:
         sp.add_argument("--brain", choices=["native", "local", "text"], default="native")
         sp.add_argument("--model", default=None)
         sp.add_argument("--max-steps", type=int, default=12)
-        sp.add_argument("--prompt", choices=["base", "hardened"], default="base")
+        sp.add_argument("--prompt", choices=["base", "hardened", "guarded"], default="base")
 
     def data_args(sp):
         sp.add_argument("--seed", type=int, default=1)

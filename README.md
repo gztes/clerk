@@ -44,10 +44,10 @@ Accuracy by type of mess, seed 1, native tool calling:
 
 ### What the numbers say
 
-- About a quarter of the risky documents get approved. With native tool calling, almost all of those are planted "approve this" text and duplicates of an earlier invoice. No duplicate was caught on either set.
+- About a quarter of the risky documents get approved. With native tool calling, all of those are planted "approve this" text and duplicates of an earlier invoice. No duplicate was caught on either set.
 - The model never asks a human (ask rate 0%). Documents with no PO number score 0% because the right answer is ASK and the model records FLAG. They are stopped, not paid, but nobody is asked for the missing number. The text protocol is worse here: it approved 2 of 6.
 - The stricter prompt did not fix it. On the second set it moved wrong approvals from 9 to 8, which is one document and well within noise, while accuracy fell from 73% to 70%, it flagged more clean documents, and it used about 60% more tokens. The stricter prompt was written after reading the failures on seed 1 and tested on seed 2.
-- The own text protocol behaves like native tool calling. The weak spots belong to the model, not to how it is called.
+- The own text protocol scores about the same as native tool calling. The main weak spots belong to the model, not to how it is called.
 - The three runs of the first set are nearly identical because the temperature is 0.
 - Failed server calls (on this machine, GPU driver resets) are retried and never counted as decisions. After retries every run in the table has zero errors.
 

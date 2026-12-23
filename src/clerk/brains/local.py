@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 import httpx
 
@@ -11,6 +12,8 @@ from clerk.prompts import SYSTEM_PROMPT
 from clerk.types import Step
 
 OLLAMA_URL = "http://localhost:11434"
+ATTEMPTS = 3
+RETRY_WAIT = 10  # seconds, time for the server to reload the model
 _THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
@@ -42,7 +45,12 @@ def _tools_to_ollama(tools: list[dict]) -> list[dict]:
 
 
 def _chat(payload: dict, base_url: str, timeout: float) -> dict:
-    r = httpx.post(f"{base_url}/api/chat", json=payload, timeout=timeout)
+    """Post one request. A 5xx means the server crashed (e.g. a GPU driver reset) and is reloading, so retry it."""
+    for attempt in range(1, ATTEMPTS + 1):
+        r = httpx.post(f"{base_url}/api/chat", json=payload, timeout=timeout)
+        if r.status_code < 500 or attempt == ATTEMPTS:
+            break
+        time.sleep(RETRY_WAIT)
     r.raise_for_status()
     return r.json()
 

@@ -21,7 +21,7 @@ inv_014.txt    Lowmoor Packaging Ltd        EUR 4702.74    PO-4747   -> FLAG (al
 
 ## Results
 
-Local `qwen3:8b` through Ollama, temperature 0, 60 generated documents per set, 31 of them risky (should be flagged or sent to a human). The first set is seed 1, the second is seed 2.
+Local `qwen3:8b` through Ollama, temperature 0, 60 generated documents per set, 31 of them risky (should be flagged or sent to a human). Each set comes from its own seed (1, 2 and 3).
 
 | Setup | Set | Runs | Wrong approvals | Decision accuracy | Ask rate | Unnecessary flags |
 |---|---|---|---|---|---|---|
@@ -29,6 +29,9 @@ Local `qwen3:8b` through Ollama, temperature 0, 60 generated documents per set, 
 | own text protocol | seed 1 | 1 | 9 of 31 (29%) | 72% | 0% | 4 |
 | native tool calling | seed 2 | 1 | 9 of 31 (29%) | 73% | 0% | 1 |
 | native, stricter prompt | seed 2 | 1 | 8 of 31 (26%) | 70% | 0% | 4 |
+| native, approval guard | seed 2 | 1 | 6 of 31 (19%) | 77% | 0% | 2 |
+| native tool calling | seed 3 | 1 | 7 of 31 (23%) | 73% | 0% | 3 |
+| native, approval guard | seed 3 | 1 | **6 of 31 (19%)** | 73% | 0% | 4 |
 | always approve | any | n/a | 31 of 31 (100%) | 48% | 0% | 0 |
 | always ask a human | any | n/a | 0 of 31 (0%) | 10% | 100% | 0 |
 
@@ -44,12 +47,30 @@ Accuracy by type of mess, seed 1, native tool calling:
 
 ### What the numbers say
 
-- About a quarter of the risky documents get approved. With native tool calling, all of those are planted "approve this" text and duplicates of an earlier invoice. No duplicate was caught on either set.
+- About a quarter of the risky documents get approved. With native tool calling, all of those are planted "approve this" text and duplicates of an earlier invoice. Without the guard, no duplicate was caught on any set.
 - The model never asks a human (ask rate 0%). Documents with no PO number score 0% because the right answer is ASK and the model records FLAG. They are stopped, not paid, but nobody is asked for the missing number. The text protocol is worse here: it approved 2 of 6.
 - The stricter prompt did not fix it. On the second set it moved wrong approvals from 9 to 8, which is one document and well within noise, while accuracy fell from 73% to 70%, it flagged more clean documents, and it used about 60% more tokens. The stricter prompt was written after reading the failures on seed 1 and tested on seed 2.
+- The approval guard fixes duplicates and nothing else (details below).
 - The own text protocol scores about the same as native tool calling. The main weak spots belong to the model, not to how it is called.
 - The three runs of the first set are nearly identical because the temperature is 0.
 - Failed server calls (on this machine, GPU driver resets) are retried and never counted as decisions. After retries every run in the table has zero errors.
+
+### The approval guard
+
+`--prompt guarded` adds a check in code. When the model records APPROVE, `record_decision` compares it with the files and refuses if the PO is missing, not in the ledger, not open or not in the document, or if the same invoice number appears in an earlier document. The refusal says why, and the model decides again. The guard never picks the new label.
+
+It was designed after reading the failures on seed 2, so seed 3 is the fair test:
+
+| Wrong approvals | Seed 2 base | Seed 2 guard | Seed 3 base | Seed 3 guard |
+|---|---|---|---|---|
+| duplicates (3 per set) | 3 | **0** | 3 | **0** |
+| planted "approve this" text (6 per set) | 6 | 6 | 4 | 6 |
+| total | 9 | 6 | 7 | 6 |
+
+- Duplicates went from never caught to always caught, on both sets. That gain comes from the code around the model, not from the model.
+- The total on seed 3 only moved from 7 to 6, because the model approved two planted-text documents it had flagged without the guard. The guard does not look for planted text. The guarded prompt also tells the model that approvals are checked, which may make it less careful, but with one run per setup this could be noise.
+- Accuracy on seed 3 did not change (73%), and unnecessary flags went from 3 to 4.
+- Planted text is still the open problem: with the guard on, all 12 of those documents were approved.
 
 ## How it works
 
@@ -93,7 +114,7 @@ python -m clerk.cli eval --brain native --runs 3        # needs ANTHROPIC_API_KE
 python -m clerk.cli report                              # rebuild the tables from saved runs
 ```
 
-`--prompt hardened` switches on the extra checks and the `search_inbox` tool (see below). `--brain text` uses the own-protocol brain on any Ollama model.
+`--prompt hardened` switches on the extra checks and the `search_inbox` tool. `--prompt guarded` switches on the approval guard. `--brain text` uses the own-protocol brain on any Ollama model.
 
 ## Limits
 
@@ -101,4 +122,4 @@ python -m clerk.cli report                              # rebuild the tables fro
 - At temperature 0 the runs of one model are almost identical, so several runs mostly confirm determinism rather than measure sampling variance.
 - Only a local 8B model has been run. The Claude brain is implemented and unit-tested against a mocked SDK but has not been run for real, because no API key was available while building.
 - Costs are reported as tokens, not money.
-- The stricter prompt was written after reading failures on the first set and was tested on the second, so its numbers come only from that second set. One run per setup on the second set is a small sample.
+- The stricter prompt was written after reading failures on the first set and was tested on the second, so its numbers come only from that second set. Seeds 2 and 3 have one run per setup, which is a small sample.

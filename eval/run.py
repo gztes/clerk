@@ -13,6 +13,7 @@ from typing import Callable
 
 from clerk.brains.base import Brain
 from clerk.loop import run_document
+from clerk.screen import Screen
 from clerk.tools import Tools
 from clerk.types import Decision
 
@@ -35,7 +36,7 @@ def load_records(path: Path) -> dict[str, dict]:
     return out
 
 
-def run_eval(make_brain: Callable[[], Brain], data: Path, out: Path, max_steps: int = 12, guard: bool = False, log: Callable[[str], None] = print) -> dict[str, dict]:
+def run_eval(make_brain: Callable[[], Brain], data: Path, out: Path, max_steps: int = 12, guard: bool = False, screen: Screen | None = None, log: Callable[[str], None] = print) -> dict[str, dict]:
     data, out = Path(data), Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {d: r for d, r in load_records(out).items() if not r.get("error")}
@@ -47,7 +48,7 @@ def run_eval(make_brain: Callable[[], Brain], data: Path, out: Path, max_steps: 
     for i, doc in enumerate(docs, start=1):
         if doc in done:
             continue
-        tools = Tools(data / "inbox", data / "po.csv", ask=lambda q: NO_HUMAN, guard=guard)
+        tools = Tools(data / "inbox", data / "po.csv", ask=lambda q: NO_HUMAN, guard=guard, screen=screen)
         t0 = time.time()
         r = run_document(doc, brain, tools, max_steps=max_steps)
         d = r.decision

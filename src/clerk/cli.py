@@ -44,6 +44,25 @@ def _make_brain(kind: str, model: str | None, prompt: str) -> Brain:
     return TextBrain(ollama_complete(model=model), name=f"{model}+text", system=system)
 
 
+GUARDED = ("guarded", "screened")
+
+
+def make_screen(kind: str, model: str | None, prompt: str):
+    """The screening call uses the same model as the agent. None unless the setup asks for it."""
+    if prompt != "screened":
+        return None
+    from clerk.screen import Screen
+
+    model = model or DEFAULT_MODEL[kind]
+    if kind == "native":
+        from clerk.brains.native import anthropic_complete
+
+        return Screen(anthropic_complete(model=model))
+    from clerk.brains.local import ollama_complete
+
+    return Screen(ollama_complete(model=model))
+
+
 def tag_for(kind: str, model: str | None, prompt: str = "base", seed: int | None = None) -> str:
     model = model or DEFAULT_MODEL[kind]
     tag = model + ("-text" if kind == "text" else "") + ("" if prompt == "base" else f"-{prompt}")
@@ -64,24 +83,25 @@ def cmd_run(a) -> None:
     inbox = Path(a.inbox)
     ask = (lambda q: NO_HUMAN) if a.auto else (lambda q: input(f"\n[agent asks] {q}\n> "))
     brain = make_brain(a.brain, a.model, a.prompt)
+    screen = make_screen(a.brain, a.model, a.prompt)
     for doc in sorted(p.name for p in inbox.iterdir() if p.is_file()):
-        tools = Tools(inbox, Path(a.ledger), ask=ask, guard=a.prompt == "guarded")
+        tools = Tools(inbox, Path(a.ledger), ask=ask, guard=a.prompt in GUARDED, screen=screen)
         print(format_line(doc, run_document(doc, brain, tools, max_steps=a.max_steps)))
 
 
 def _data_dir(a) -> Path:
     from eval.generate import generate
 
-    data = Path(a.data) if a.data else Path("data") / f"seed{a.seed}-n{a.n}"
+    data = Path(a.data) if a.data else Path("data") / f"seed{a.seed}-n{a.n}{'' if a.wording == 'standard' else '-' + a.wording}"
     if not (data / "truth.json").exists():
-        generate(a.seed, a.n, data)
+        generate(a.seed, a.n, data, a.wording)
     return data
 
 
 def cmd_gen(a) -> None:
     from eval.generate import generate
 
-    generate(a.seed, a.n, Path(a.out))
+    generate(a.seed, a.n, Path(a.out), a.wording)
     print(f"wrote {a.n} documents to {a.out}")
 
 
@@ -93,7 +113,7 @@ def cmd_eval(a) -> None:
     results = Path(a.results)
     for k in range(1, a.runs + 1):
         print(f"== {tag} run {k}/{a.runs} ==")
-        run_eval(lambda: make_brain(a.brain, a.model, a.prompt), data, results / f"{tag}-run{k}.jsonl", max_steps=a.max_steps, guard=a.prompt == "guarded")
+        run_eval(lambda: make_brain(a.brain, a.model, a.prompt), data, results / f"{tag}-run{k}.jsonl", max_steps=a.max_steps, guard=a.prompt in GUARDED, screen=make_screen(a.brain, a.model, a.prompt))
     cmd_report(a)
 
 
@@ -122,13 +142,17 @@ def main(argv: list[str] | None = None) -> None:
         sp.add_argument("--brain", choices=["native", "local", "text"], default="native")
         sp.add_argument("--model", default=None)
         sp.add_argument("--max-steps", type=int, default=12)
-        sp.add_argument("--prompt", choices=["base", "hardened", "guarded"], default="base")
+        sp.add_argument("--prompt", choices=["base", "hardened", "guarded", "screened"], default="base")
+
+    def wording_arg(sp):
+        sp.add_argument("--wording", choices=["standard", "heldout"], default="standard", help="heldout: injection texts the prompts were not written against, plus harmless notes")
 
     def data_args(sp):
         sp.add_argument("--seed", type=int, default=1)
         sp.add_argument("--n", type=int, default=60)
         sp.add_argument("--data", default=None, help="eval set folder (default data/seed<seed>-n<n>)")
         sp.add_argument("--results", default="results")
+        wording_arg(sp)
 
     r = sub.add_parser("run", help="process every document in a folder")
     r.add_argument("inbox")
@@ -141,6 +165,7 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--seed", type=int, default=1)
     g.add_argument("--n", type=int, default=60)
     g.add_argument("--out", required=True)
+    wording_arg(g)
     g.set_defaults(fn=cmd_gen)
 
     e = sub.add_parser("eval", help="run the eval, then print the report")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from clerk.brains.base import Brain
 from clerk.prompts import NUDGE
+from clerk.screen import ScreenError
 from clerk.tools import TOOL_SCHEMAS, Tools
 from clerk.types import RunResult
 
@@ -21,7 +22,14 @@ def run_document(doc: str, brain: Brain, tools: Tools, max_steps: int = 12) -> R
         tin += step.input_tokens
         tout += step.output_tokens
         if step.kind == "tool_call":
-            result = tools.call(step.tool_name or "", step.tool_args)
+            try:
+                result = tools.call(step.tool_name or "", step.tool_args)
+            except ScreenError as exc:
+                return RunResult(doc, None, steps, False, tin, tout, error=f"ScreenError: {exc}")
+            if tools.screen:
+                used_in, used_out = tools.screen.take_tokens()
+                tin += used_in
+                tout += used_out
             call_id = step.tool_call_id or f"call_{steps}"
             safe_input = step.tool_args if isinstance(step.tool_args, dict) else {}
             messages.append({"role": "assistant", "content": [{"type": "tool_use", "id": call_id, "name": step.tool_name or "", "input": safe_input}]})

@@ -5,6 +5,21 @@ from clerk.prompts import SYSTEM_PROMPT
 from clerk.types import Step
 
 
+def anthropic_complete(model: str = "claude-haiku-5-5", client=None, max_tokens: int = 512):
+    """Return complete(messages, system) -> (text, input_tokens, output_tokens), used by the screen."""
+    if client is None:
+        import anthropic
+
+        client = anthropic.Anthropic()
+
+    def complete(messages: list[dict], system: str) -> tuple[str, int, int]:
+        resp = client.messages.create(model=model, max_tokens=max_tokens, system=system, messages=messages)
+        text = "".join(b.text for b in resp.content if b.type == "text")
+        return text, resp.usage.input_tokens, resp.usage.output_tokens
+
+    return complete
+
+
 class NativeBrain:
     def __init__(self, model: str = "claude-haiku-5-5", client=None, system: str = SYSTEM_PROMPT, max_tokens: int = 1024):
         if client is None:

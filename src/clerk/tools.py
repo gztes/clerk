@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Callable
 
+from clerk.screen import Screen, ScreenError
 from clerk.types import LABELS, Decision
 
 LEDGER_COLUMNS = ("po", "vendor", "currency", "amount", "status")
@@ -19,8 +20,9 @@ class LedgerError(Exception):
 
 
 class Tools:
-    def __init__(self, inbox: Path, ledger: Path, ask: Callable[[str], str], guard: bool = False) -> None:
+    def __init__(self, inbox: Path, ledger: Path, ask: Callable[[str], str], guard: bool = False, screen: Screen | None = None) -> None:
         self.guard = guard
+        self.screen = screen
         self.inbox = Path(inbox).resolve()
         self.ledger = Path(ledger)
         self._ask = ask
@@ -74,8 +76,10 @@ class Tools:
         if doc in self.decisions:
             return f"error: {doc} already has a decision ({self.decisions[doc].label}); it cannot be changed"
         clean = {str(k): str(v) for k, v in (fields or {}).items()}
-        if self.guard and label == "APPROVE":
-            refusal = self._approval_problem(doc, path, clean)
+        if label == "APPROVE":
+            refusal = self._approval_problem(doc, path, clean) if self.guard else None
+            if refusal is None and self.screen:  # last, because it costs a model call
+                refusal = self.screen.problem(path.read_text(encoding="utf-8-sig", errors="replace"))
             if refusal:
                 return refusal
         self.decisions[doc] = Decision(doc=doc, label=label, reason=str(reason), fields=clean)
@@ -86,7 +90,7 @@ class Tools:
 
     # -- dispatch used by the loop ----------------------------------------
     def call(self, name: str, args: dict | None) -> str:
-        """Run a tool by name. Never raises; errors become strings."""
+        """Run a tool by name. Errors become strings, except ScreenError, which the loop reports as a failed run."""
         fn = {
             "list_dir": self.list_dir,
             "read_file": self.read_file,
@@ -105,6 +109,8 @@ class Tools:
             return f"error: bad arguments for {name}: {exc}"
         except LedgerError as exc:
             return f"error: ledger problem: {exc}"
+        except ScreenError:
+            raise
         except Exception as exc:  # last resort so one bad call cannot kill a run
             return f"error: {name} failed: {type(exc).__name__}: {exc}"
         return result if isinstance(result, str) else _render(result)

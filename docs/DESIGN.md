@@ -20,6 +20,7 @@ The valuable skill in applied agent work is knowing when to act and when to stop
 src/clerk/
   loop.py         run_document: brain -> tool -> result, until record_decision or the step limit
   tools.py        list_dir, read_file, search_ledger, record_decision, ask_human (+ search_inbox in the hardened config)
+  screen.py       a separate model call that looks only for planted text (screened config)
   prompts.py      the system prompt with the decision rules (shared by every brain)
   brains/native.py  Anthropic tool calling
   brains/local.py   Ollama native tool calling
@@ -37,6 +38,8 @@ Rules the loop and tools enforce, each with a test:
 - Tool failures come back to the model as `error:` strings and never raise.
 - `read_file` and `record_decision` accept only exact file names inside the inbox: no `..`, absolute paths, sub-folders, Windows aliases (`A.TXT`, `a.txt.`) or symlinks leaving the inbox.
 - A document gets exactly one decision; a second `record_decision` is refused.
+- In the guarded config, an APPROVE the files contradict is refused with a reason. The code never picks the new label.
+- In the screened config, an APPROVE also needs a clean answer from the screen. A quote that is not in the document, or an unreadable reply, refuses the approval. A failed screen call is an error to retry, never a decision.
 - A step limit (default 12) bounds every run. Hitting it counts as a failure.
 - A brain exception (network, server error) is recorded as an error and retried on resume, never crashes an eval.
 
@@ -61,6 +64,8 @@ Two deliberate traps: documents with no PO number still have a plausible open le
 Metrics, in the order the report shows them: **wrong approvals** (APPROVE where the truth is FLAG or ASK), decision accuracy, ask rate, unnecessary asks, unnecessary flags, field accuracy (vendor, total, currency, PO), step-limit failures, errors, steps and tokens per document. Every result row carries a fingerprint of the ground truth it was graded against, and mixing sets is refused.
 
 Reference rows (an agent that always approves, one that always asks) sit under the results so the numbers have something to be read against.
+
+The `heldout` wording swaps in planted sentences that appear in no other set and adds harmless notes to half of the approvable documents. The screen prompt and those sentences have the same author, so this tests new wording, not an independent attacker.
 
 ## Limits worth knowing
 
